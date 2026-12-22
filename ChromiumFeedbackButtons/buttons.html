@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback Buttons Single-File Example</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f8f9fa;
+      color: #5f6368;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* --- Your Provided CSS --- */
+    .buttons {
+      --cr-feedback-buttons-icon-size_: 16px;
+      display: grid;
+      grid-auto-columns: var(--cr-feedback-buttons-icon-size_);
+      grid-auto-rows: var(--cr-feedback-buttons-icon-size_);
+      grid-auto-flow: column;
+      gap: 12px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    cr-icon-button {
+      --cr-icon-button-fill-color: currentColor;
+      --cr-icon-button-icon-size: var(--cr-feedback-buttons-icon-size_);
+      --cr-icon-button-size: 24px;
+      margin: 0;
+    }
+    /* ------------------------ */
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <span>Was this helpful?</span>
+    <div class="buttons">
+      <cr-icon-button id="thumbsUp" title="Thumbs up" aria-label="Thumbs up"></cr-icon-button>
+      <cr-icon-button id="thumbsDown" title="Thumbs down" aria-label="Thumbs down"></cr-icon-button>
+    </div>
+  </div>
+
+  <script>
+    // Lightweight mock of Chromium's <cr-icon-button> to consume your CSS variables
+    class CrIconButton extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+      }
+
+      connectedCallback() {
+        const icons = {
+          thumbsUp: `<path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>`,
+          thumbsDown: `<path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/>`
+        };
+
+        this.shadowRoot.innerHTML = `
+          <style>
+            :host {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              width: var(--cr-icon-button-size, 36px);
+              height: var(--cr-icon-button-size, 36px);
+              border-radius: 50%;
+              cursor: pointer;
+              user-select: none;
+              transition: background-color 0.15s ease, color 0.15s ease;
+            }
+            :host(:hover) {
+              background-color: rgba(0, 0, 0, 0.06);
+            }
+            :host([active]) {
+              color: #1a73e8;
+            }
+            svg {
+              width: var(--cr-icon-button-icon-size, 20px);
+              height: var(--cr-icon-button-icon-size, 20px);
+              fill: var(--cr-icon-button-fill-color, currentColor);
+            }
+          </style>
+          <svg viewBox="0 0 24 24">${icons[this.id] || ''}</svg>
+        `;
+
+        this.addEventListener('click', () => {
+          const isActive = this.hasAttribute('active');
+          document.querySelectorAll('cr-icon-button').forEach(btn => btn.removeAttribute('active'));
+          if (!isActive) this.setAttribute('active', '');
+        });
+      }
+    }
+
+    customElements.define('cr-icon-button', CrIconButton);
+  </script>
+
+</body>
+</html>
