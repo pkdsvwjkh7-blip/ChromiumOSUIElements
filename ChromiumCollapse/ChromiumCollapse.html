@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cr-collapse Single-File Example</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 60px;
+      margin: 0;
+      background-color: #f8f9fa;
+      color: #202124;
+    }
+
+    .container {
+      width: 360px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      padding: 16px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    button {
+      background: #1a73e8;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1557b0;
+    }
+
+    label {
+      font-size: 13px;
+      color: #5f6368;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .content {
+      margin-top: 14px;
+      padding: 12px;
+      background: #f1f3f4;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #3c4043;
+      /* Box shadow demonstrates overflow: visible once fully opened */
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Optional custom duration overrides */
+    cr-collapse {
+      --cr-collapse-expand-duration: 300ms;
+      --cr-collapse-collapse-duration: 250ms;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="controls">
+      <button id="toggleBtn">Expand Details</button>
+      <label>
+        <input type="checkbox" id="noAnimCheck">
+        No animation
+      </label>
+    </div>
+
+    <cr-collapse id="collapseEl">
+      <div class="content">
+        This content smoothly animates its <code>max-height</code> while clipping overflow mid-transition, then switches to <code>overflow: visible</code> so outer shadows aren't cut off.
+      </div>
+    </cr-collapse>
+  </div>
+
+  <script>
+    class CrCollapse extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+        this.shadowRoot.innerHTML = `
+          <style>
+            /* --- Your Provided CSS --- */
+            :host {
+              display: block;
+              transition:
+                  max-height
+                  var(--cr-collapse-collapse-duration, 300ms)
+                  var(--cr-collapse-transition-timing-function, ease-out);
+              overflow: visible;
+            }
+            :host([opened]) {
+              transition-duration: var(--cr-collapse-expand-duration, 300ms);
+            }
+            :host([no-animation]) {
+              transition: none;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              :host,
+              :host([opened]) {
+                transition: none;
+              }
+            }
+            :host(.collapse-closed) {
+              display: none;
+            }
+            :host(:not(.collapse-opened)) {
+              overflow: hidden;
+            }
+            /* ------------------------ */
+          </style>
+          <slot></slot>
+        `;
+
+        this._onTransitionEnd = this._onTransitionEnd.bind(this);
+      }
+
+      static get observedAttributes() {
+        return ['opened'];
+      }
+
+      connectedCallback() {
+        this.addEventListener('transitionend', this._onTransitionEnd);
+        if (this.hasAttribute('opened')) {
+          this.classList.add('collapse-opened');
+          this.style.maxHeight = '';
+        } else {
+          this.classList.add('collapse-closed');
+          this.style.maxHeight = '0px';
+        }
+      }
+
+      disconnectedCallback() {
+        this.removeEventListener('transitionend', this._onTransitionEnd);
+      }
+
+      attributeChangedCallback(name, oldValue, newValue) {
+        if (name !== 'opened' || oldValue === newValue || !this.isConnected) return;
+        const isOpened = newValue !== null;
+        this._animate(isOpened);
+      }
+
+      _animate(opening) {
+        const skipAnim = this.hasAttribute('no-animation') ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (opening) {
+          this.classList.remove('collapse-closed');
+          if (skipAnim) {
+            this.classList.add('collapse-opened');
+            this.style.maxHeight = '';
+            return;
+          }
+          this.style.maxHeight = '0px';
+          // Force reflow so browser registers starting height
+          this.offsetHeight;
+          this.style.maxHeight = `${this.scrollHeight}px`;
+        } else {
+          this.classList.remove('collapse-opened');
+          if (skipAnim) {
+            this.classList.add('collapse-closed');
+            this.style.maxHeight = '0px';
+            return;
+          }
+          this.style.maxHeight = `${this.scrollHeight}px`;
+          this.offsetHeight;
+          this.style.maxHeight = '0px';
+        }
+      }
+
+      _onTransitionEnd(e) {
+        if (e.target !== this || e.propertyName !== 'max-height') return;
+        if (this.hasAttribute('opened')) {
+          this.classList.add('collapse-opened');
+          this.style.maxHeight = '';
+        } else {
+          this.classList.add('collapse-closed');
+        }
+      }
+
+      toggle() {
+        if (this.hasAttribute('opened')) {
+          this.removeAttribute('opened');
+        } else {
+          this.setAttribute('opened', '');
+        }
+      }
+    }
+
+    customElements.define('cr-collapse', CrCollapse);
+
+    // Demo UI bindings
+    const collapse = document.getElementById('collapseEl');
+    const btn = document.getElementById('toggleBtn');
+    const checkbox = document.getElementById('noAnimCheck');
+
+    btn.addEventListener('click', () => {
+      collapse.toggle();
+      btn.textContent = collapse.hasAttribute('opened') ? 'Collapse Details' : 'Expand Details';
+    });
+
+    checkbox.addEventListener('change', (e) => {
+      collapse.toggleAttribute('no-animation', e.target.checked);
+    });
+  </script>
+
+</body>
+</html>
