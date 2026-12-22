@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Single-File Progress Spinner</title>
+  <style>
+    /* Fallback Google color variables & demo layout */
+    :root {
+      --google-grey-300: #dadce0;
+      --google-grey-500: #9aa0a6;
+      --google-green-500: #34a853;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 40px;
+      background: #f8f9fa;
+    }
+
+    .demo-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      color: #5f6368;
+      font-weight: 500;
+    }
+
+    /* Example of customizing via CSS variables */
+    cr-progress.custom-blue {
+      width: 300px;
+      --cr-progress-height: 6px;
+      --cr-progress-active-color: #1a73e8;
+      --cr-progress-container-color: #d2e3fc;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Default Indeterminate Spinner -->
+  <div class="demo-row">
+    <label>Indeterminate (Default)</label>
+    <cr-progress indeterminate></cr-progress>
+  </div>
+
+  <!-- 2. Custom Styled Indeterminate Spinner -->
+  <div class="demo-row">
+    <label>Custom Color, Width & Height</label>
+    <cr-progress indeterminate class="custom-blue"></cr-progress>
+  </div>
+
+  <!-- 3. Determinate Progress (0 to 100) -->
+  <div class="demo-row">
+    <label>Determinate (65%)</label>
+    <cr-progress value="65"></cr-progress>
+  </div>
+
+  <!-- 4. Disabled State -->
+  <div class="demo-row">
+    <label>Disabled</label>
+    <cr-progress value="40" disabled></cr-progress>
+  </div>
+
+  <script>
+    class CrProgress extends HTMLElement {
+      static get observedAttributes() {
+        return ['value', 'max'];
+      }
+
+      constructor() {
+        super();
+        const shadow = this.attachShadow({ mode: 'open' });
+        shadow.innerHTML = `
+          <style>
+            :host {
+              display: block;
+              width: 200px;
+              position: relative;
+              overflow: hidden;
+            }
+
+            #progressContainer {
+              position: relative;
+            }
+
+            #progressContainer,
+            /* the stripe for the indeterminate animation*/
+            :host([indeterminate]) #primaryProgress::after {
+              height: var(--cr-progress-height, 4px);
+              background: var(--cr-progress-container-color, var(--google-grey-300));
+            }
+
+            #primaryProgress,
+            :host([indeterminate]) #primaryProgress::after {
+              position: absolute;
+              top: 0;
+              right: 0;
+              bottom: 0;
+              left: 0;
+            }
+
+            #primaryProgress {
+              transform-origin: left center;
+              transform: scaleX(0);
+              will-change: transform;
+              background: var(--cr-progress-active-color, var(--google-green-500));
+            }
+
+            :host([disabled]) #primaryProgress {
+              background: var(--cr-progress-disabled-active-color, var(--google-grey-500));
+            }
+
+            :host([indeterminate]:not([disabled])) #primaryProgress {
+              transform-origin: right center;
+              animation: indeterminate-bar var(--cr-progress-indeterminate-cycle-duration, 2s) linear infinite;
+            }
+
+            :host([indeterminate]:not([disabled])) #primaryProgress::after {
+              content: '';
+              transform-origin: center center;
+              animation: indeterminate-splitter var(--cr-progress-indeterminate-cycle-duration, 2s) linear infinite;
+            }
+
+            @keyframes indeterminate-bar {
+              0% {
+                transform: scaleX(1) translateX(-100%);
+              }
+              50% {
+                transform: scaleX(1) translateX(0%);
+              }
+              75% {
+                transform: scaleX(1) translateX(0%);
+                animation-timing-function: cubic-bezier(.28,.62,.37,.91);
+              }
+              100% {
+                transform: scaleX(0) translateX(0%);
+              }
+            }
+
+            @keyframes indeterminate-splitter {
+              0% {
+                transform: scaleX(.75) translateX(-125%);
+              }
+              30% {
+                transform: scaleX(.75) translateX(-125%);
+                animation-timing-function: cubic-bezier(.42,0,.6,.8);
+              }
+              90% {
+                transform: scaleX(.75) translateX(125%);
+              }
+              100% {
+                transform: scaleX(.75) translateX(125%);
+              }
+            }
+          </style>
+          <div id="progressContainer">
+            <div id="primaryProgress"></div>
+          </div>
+        `;
+        this._primaryProgress = shadow.getElementById('primaryProgress');
+      }
+
+      connectedCallback() {
+        this._updateProgress();
+      }
+
+      attributeChangedCallback() {
+        this._updateProgress();
+      }
+
+      _updateProgress() {
+        if (this.hasAttribute('indeterminate')) {
+          this._primaryProgress.style.transform = '';
+          return;
+        }
+        const value = parseFloat(this.getAttribute('value')) || 0;
+        const max = parseFloat(this.getAttribute('max')) || 100;
+        const ratio = Math.min(Math.max(value / max, 0), 1);
+        this._primaryProgress.style.transform = `scaleX(${ratio})`;
+      }
+    }
+
+    customElements.define('cr-progress', CrProgress);
+  </script>
+</body>
+</html>
